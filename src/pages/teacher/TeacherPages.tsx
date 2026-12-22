@@ -10,13 +10,14 @@ import {
   LogOut,
   Plus,
   AlertCircle,
-  Paperclip,
-  ExternalLink,
   Camera,
 } from 'lucide-react';
 import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import { todayIsoDate } from '../../lib/validation';
 import { useSchool } from '../../context/SchoolContext';
+import { HomeworkAttachmentButton } from '../../components/HomeworkAttachmentButton';
+import { HomeworkSubmissionsPanel } from '../../components/HomeworkSubmissionsPanel';
+import { TeacherQuestionPapers } from '../shared/QuestionPaperPages';
 import {
   AnimatedCounter,
   PressButton,
@@ -185,6 +186,10 @@ export const TeacherPages: React.FC<TeacherPagesProps> = ({
   ) : null;
 
   // 1. TEACHER HOME DASHBOARD
+  if (activePage === 'tc-question-papers') {
+    return <TeacherQuestionPapers />;
+  }
+
   if (activePage === 'tc-home') {
     const today = todayIsoDate();
     const todayLogs = attendance.filter((a) => a.date === today);
@@ -653,17 +658,18 @@ export const TeacherPages: React.FC<TeacherPagesProps> = ({
                 <div className="text-sm font-semibold text-[#0F2A44] mt-1">{hw.title}</div>
                 <p className="text-xs text-[#475569] mt-1">{hw.description}</p>
                 {hw.attachmentUrl && (
-                  <a
-                    href={hw.attachmentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB] hover:underline"
-                  >
-                    <Paperclip className="w-3.5 h-3.5" strokeWidth={ICON_STROKE_WIDTH} />
-                    <span>View Attachment</span>
-                    <ExternalLink className="w-3 h-3" strokeWidth={ICON_STROKE_WIDTH} />
-                  </a>
+                  <HomeworkAttachmentButton
+                    homeworkId={hw.id}
+                    attachmentUrl={hw.attachmentUrl}
+                    label="Download Attachment"
+                    className="mt-2"
+                  />
                 )}
+                <HomeworkSubmissionsPanel
+                  homeworkId={hw.id}
+                  schoolId={hw.schoolId || currentUser?.schoolId || ''}
+                  students={students}
+                />
               </StaggerListItem>
             ))
           )}

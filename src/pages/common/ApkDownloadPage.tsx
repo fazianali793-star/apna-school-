@@ -4,6 +4,7 @@ import { ApnaSchoolLogo } from '../../components/ApnaSchoolLogo';
 import {
   formatFileSize,
   formatReleaseDate,
+  getApkDownloadApiUrl,
   getApkReleaseApiUrl,
   type PublicApkRelease,
 } from '../../lib/apkDistribution';
@@ -31,6 +32,10 @@ export const ApkDownloadPage: React.FC = () => {
       signal: controller.signal,
     })
       .then(async (response) => {
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('The APK release API returned a non-JSON response. Check the hosting API route.');
+        }
         const data = (await response.json()) as PublicApkRelease | { error?: string };
         if (!response.ok) {
           throw new Error('error' in data && data.error ? data.error : 'The download page could not load an APK release.');
@@ -111,7 +116,7 @@ export const ApkDownloadPage: React.FC = () => {
                   </div>
                   <a
                     className={`${BUTTON_VARIANTS.primary} mt-6 w-full sm:w-auto`}
-                    href={release.downloadUrl}
+                    href={getApkDownloadApiUrl(release.releaseId)}
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
                     <span>Download APK</span>

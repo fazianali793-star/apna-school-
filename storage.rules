@@ -14,17 +14,11 @@ service firebase.storage {
         request.resource.contentType.matches('image/.*');
     }
 
-    // School-scoped homework attachments uploaded by educators (<= 5MB)
+    // Homework files are served through the authenticated Functions proxy.
+    // Storage rules can only read the default Firestore database, while this
+    // project stores school profiles in a named database.
     match /schools/{schoolId}/homework/{homeworkId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null &&
-        request.resource.size <= 5 * 1024 * 1024 &&
-        (
-          request.resource.contentType.matches('image/.*') ||
-          request.resource.contentType == 'application/pdf' ||
-          request.resource.contentType.matches('application/.*') ||
-          request.resource.contentType.matches('text/.*')
-        );
+      allow read, write: if false;
     }
 
     // APK uploads are write-once and limited to the currently bootstrapped,

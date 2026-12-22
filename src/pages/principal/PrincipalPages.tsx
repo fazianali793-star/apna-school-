@@ -18,6 +18,7 @@ import {
 import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import { todayIsoDate } from '../../lib/validation';
 import { PasswordResetResult, useSchool } from '../../context/SchoolContext';
+import { PrincipalQuestionPapers } from '../shared/QuestionPaperPages';
 import {
   AnimatedCounter,
   AutoCredentialBox,
@@ -378,6 +379,10 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
   };
 
   // 1. PRINCIPAL DASHBOARD
+  if (activePage === 'pr-question-papers') {
+    return <PrincipalQuestionPapers />;
+  }
+
   if (activePage === 'pr-dashboard') {
     const collectedFees = fees.filter((f) => f.status === 'Paid').reduce((s, f) => s + f.amount, 0);
     const pendingResetsCount = principalResets.filter((r) => r.status === 'Pending').length;

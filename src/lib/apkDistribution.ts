@@ -12,6 +12,7 @@ import {
   type UploadTaskSnapshot,
 } from 'firebase/storage';
 import { auth, db, FIREBASE_PROJECT_ID, storage } from './firebase';
+import { getHttpFunctionUrl } from './functionsApi';
 
 export const MAX_APK_SIZE_BYTES = 500 * 1024 * 1024;
 export const APK_CONTENT_TYPE = 'application/vnd.android.package-archive';
@@ -126,13 +127,17 @@ export function getApkDownloadPageUrl(releaseId: string): string {
 }
 
 export function getApkDownloadApiUrl(releaseId: string): string {
-  const url = new URL('/api/apk-download', getOfficialAppOrigin());
+  const functionUrl = getHttpFunctionUrl('downloadApk');
+  const url = functionUrl
+    ? new URL(functionUrl)
+    : new URL('/api/apk-download', getOfficialAppOrigin());
   url.searchParams.set('release', releaseId);
   return url.toString();
 }
 
 export function getApkReleaseApiUrl(releaseId?: string): string {
-  const url = new URL('/api/apk-release', window.location.origin);
+  const functionPath = '/api/apk-release';
+  const url = new URL(getHttpFunctionUrl('getApkRelease', functionPath), window.location.origin);
   if (releaseId) url.searchParams.set('release', releaseId);
   return url.toString();
 }
