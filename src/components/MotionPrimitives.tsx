@@ -369,7 +369,7 @@ export const SuccessPopup: React.FC<{
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-[#0F2A44]/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#0F2A44]/25 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={onClose}
         >
           <motion.div
@@ -378,7 +378,7 @@ export const SuccessPopup: React.FC<{
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.18, ease: EASE_SMOOTH }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white rounded-xl border border-[#0F2A44]/[0.08] p-6 text-center shadow-[0_8px_24px_rgba(15,42,68,0.08)]"
+            className="w-full max-w-sm bg-white rounded-xl border border-[#0F2A44]/[0.08] p-5 sm:p-6 text-center shadow-[0_8px_24px_rgba(15,42,68,0.08)]"
           >
             <div className="flex justify-center mb-4">
               <AnimatedGreenTick size={64} />
@@ -465,14 +465,14 @@ export const ChangePasswordModal: React.FC<{
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-[#0F2A44]/25 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#0F2A44]/25 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-            className="w-full max-w-md bg-white rounded-xl border border-[#0F2A44]/[0.08] p-6 shadow-[0_8px_24px_rgba(15,42,68,0.08)]"
+            className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-xl border border-[#0F2A44]/[0.08] p-5 sm:p-6 shadow-[0_8px_24px_rgba(15,42,68,0.08)]"
           >
             <div className="flex items-center gap-3 mb-4">
               <ShieldCheck className="w-5 h-5 text-[#2563EB] shrink-0" strokeWidth={ICON_STROKE_WIDTH} />

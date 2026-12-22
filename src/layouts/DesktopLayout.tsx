@@ -195,7 +195,7 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
   return (
     <div className="min-h-screen bg-[#F6F8FB] flex text-[#0F2A44]">
       {/* Fixed Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen shadow-[1px_0_0_rgba(15,42,68,0.04)]">
         <SidebarContent />
       </aside>
 
@@ -263,8 +263,8 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto flex flex-col justify-between">
-          <PageTransition pageKey={activePage} direction={direction}>
+        <main className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col justify-start p-4 sm:p-6 lg:p-7">
+          <PageTransition pageKey={activePage} direction={direction} className="w-full min-w-0">
             {children}
           </PageTransition>
           <footer className="mt-8 pt-4 border-t border-[#0F2A44]/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">

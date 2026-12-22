@@ -147,6 +147,20 @@ export const StudentPages: React.FC<StudentPagesProps> = ({
     const pendingHw = myHomework.filter((h) => !h.completedByStudentIds.includes(studentId)).length;
     return (
       <div className="space-y-4">
+        <div className={`${SURFACES.card} p-4`}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="text-xs font-medium text-[#2563EB]">Student workspace</div>
+              <h1 className="mt-1 text-lg font-semibold text-[#0F2A44]">Today at school</h1>
+              <p className="mt-1 text-xs text-[#64748B]">
+                {pendingHw} homework items pending
+              </p>
+            </div>
+            <span className={`${SEMANTIC_BADGES.success} px-3 py-1.5 rounded-full text-xs`}>
+              {myAttendancePct}% attendance
+            </span>
+          </div>
+        </div>
         <StaggerCard index={0} className={`${SURFACES.card} p-4`}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">

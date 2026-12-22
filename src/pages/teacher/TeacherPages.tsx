@@ -216,6 +216,20 @@ export const TeacherPages: React.FC<TeacherPagesProps> = ({
 
     return (
       <div className="space-y-4">
+        <div className={`${SURFACES.card} p-4`}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="text-xs font-medium text-[#2563EB]">Teacher workspace</div>
+              <h1 className="mt-1 text-lg font-semibold text-[#0F2A44]">Today’s teaching plan</h1>
+              <p className="mt-1 text-xs text-[#64748B]">
+                {todaySlots.length} scheduled periods · {myClasses.length} assigned classes
+              </p>
+            </div>
+            <span className={`${SEMANTIC_BADGES.success} px-3 py-1.5 rounded-full text-xs`}>
+              {todayAttendancePct}% attendance
+            </span>
+          </div>
+        </div>
         <StaggerCard index={0} className={`${SURFACES.card} p-4`}>
           <div className="text-xs font-medium text-[#2563EB]">Classroom Overview</div>
           <h2 className="text-lg font-semibold text-[#0F2A44] mt-0.5">{currentUser?.name}</h2>

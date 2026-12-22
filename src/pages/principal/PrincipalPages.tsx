@@ -384,6 +384,22 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
 
     return (
       <div className={isMobileView ? 'space-y-4' : 'space-y-6'}>
+        <div className={`${SURFACES.card} ${isMobileView ? 'p-4' : 'p-5'}`}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="text-xs font-medium text-[#2563EB]">Principal workspace</div>
+              <h1 className="mt-1 text-xl sm:text-2xl font-semibold text-[#0F2A44]">
+                Campus operations overview
+              </h1>
+              <p className="mt-1 text-xs text-[#64748B]">
+                Today’s students, staff, attendance and fee activity in one view.
+              </p>
+            </div>
+            <span className={`${SEMANTIC_BADGES.success} px-3 py-1.5 rounded-full text-xs`}>
+              {campusAttendanceAvg}% attendance
+            </span>
+          </div>
+        </div>
         <div className={`${SURFACES.card} flex flex-wrap items-center justify-between gap-3 ${isMobileView ? 'p-4' : 'p-5'}`}>
           <div className="min-w-0">
             <div className="text-xs font-medium text-[#2563EB]">Campus Command</div>
@@ -727,7 +743,7 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="min-w-[680px] w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#0F2A44]/[0.08] text-xs font-medium text-[#64748B]">
                     <th scope="col" className="py-3 pr-4">Teacher ID</th>
@@ -1013,7 +1029,7 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="min-w-[680px] w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#0F2A44]/[0.08] text-xs font-medium text-[#64748B]">
                     <th scope="col" className="py-3 pr-4">Student ID</th>
@@ -1377,7 +1393,7 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="min-w-[680px] w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#0F2A44]/[0.08] text-xs font-medium text-[#64748B]">
                     <th scope="col" className="py-3 pr-4">Parent ID</th>
@@ -2074,7 +2090,7 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="min-w-[680px] w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#0F2A44]/[0.08] text-xs font-medium text-[#64748B]">
                     <th scope="col" className="py-3 pr-4">Date</th>
@@ -2138,7 +2154,7 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="min-w-[680px] w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#0F2A44]/[0.08] text-xs font-medium text-[#64748B]">
                     <th scope="col" className="py-3 pr-4">Student</th>
@@ -2437,7 +2453,7 @@ export const PrincipalPages: React.FC<PrincipalPagesProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="min-w-[680px] w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#0F2A44]/[0.08] text-xs font-medium text-[#64748B]">
                     <th scope="col" className="py-3 pr-4">Invoice</th>

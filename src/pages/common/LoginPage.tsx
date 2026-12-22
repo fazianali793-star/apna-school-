@@ -24,7 +24,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loginSuccess, setLoginSuccess] = useState(false);
-  const [pressPulseKey, setPressPulseKey] = useState(0);
   const [error, setError] = useState('');
   const [showContactModal, setShowContactModal] = useState(false);
   const [bioProfile, setBioProfile] = useState<StoredBiometricProfile | null>(null);
@@ -57,7 +56,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPressPulseKey((k) => k + 1);
 
     if (!userId.trim() || !password.trim()) {
       setError('Please enter both User ID and Password.');
@@ -79,8 +77,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="min-h-screen bg-white sm:bg-[#F6F8FB] flex flex-col items-center justify-center sm:p-6">
-      <div className="relative w-full sm:max-w-[420px] min-h-screen sm:min-h-0 bg-white sm:rounded-[28px] sm:border sm:border-[#0F2A44]/[0.06] sm:shadow-[0_18px_48px_-16px_rgba(15,42,68,0.12)] px-6 sm:px-8 pt-6 pb-8 flex flex-col justify-between sm:justify-center overflow-hidden">
+    <div className="min-h-screen bg-white text-[#0F2A44] sm:bg-[#F6F8FB] flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="relative w-full sm:max-w-[420px] min-h-[calc(100svh-2rem)] sm:min-h-0 bg-white sm:rounded-2xl sm:border sm:border-[#0F2A44]/[0.08] sm:shadow-[0_1px_2px_rgba(15,42,68,0.04)] px-5 sm:px-8 pt-4 sm:pt-6 pb-6 sm:pb-8 flex flex-col justify-between sm:justify-center">
         {/* Subtle top navigation back to Landing & App Download */}
         <div className="flex items-center justify-between mb-2">
           <button
@@ -102,48 +100,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
           </button>
         </div>
 
-        <div className="my-auto py-4">
-          {/* Logo Zoom + Soft Radial Aura */}
-          <div className="relative flex flex-col items-center justify-center mb-5">
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0, scale: 0.65 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, ease: EASE_SMOOTH }}
-              className="pointer-events-none absolute -top-5 w-64 h-40 flex items-center justify-center"
-            >
-              <div
-                className="w-56 h-36 rounded-full opacity-80"
-                style={{
-                  background:
-                    'radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22) 0%, rgba(147,197,253,0.12) 45%, rgba(255,255,255,0) 75%)',
-                }}
-              />
-              <svg
-                viewBox="0 0 240 150"
-                fill="none"
-                className="absolute inset-0 w-full h-full opacity-45"
-              >
-                <g stroke="#60A5FA" strokeWidth="1" strokeLinecap="round">
-                  <line x1="120" y1="62" x2="48" y2="26" opacity="0.55" />
-                  <line x1="120" y1="62" x2="36" y2="54" opacity="0.4" />
-                  <line x1="120" y1="62" x2="192" y2="26" opacity="0.55" />
-                  <line x1="120" y1="62" x2="204" y2="54" opacity="0.4" />
-                  <line x1="120" y1="62" x2="72" y2="12" opacity="0.35" />
-                  <line x1="120" y1="62" x2="168" y2="12" opacity="0.35" />
-                  <line x1="120" y1="62" x2="54" y2="92" opacity="0.3" />
-                  <line x1="120" y1="62" x2="186" y2="92" opacity="0.3" />
-                </g>
-              </svg>
-            </motion.div>
-
+        <div className="my-auto py-5 sm:py-4">
+          <div className="mb-5 flex flex-col items-center justify-center">
             <motion.div
               initial={{ opacity: 0, scale: 0.72 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.42, ease: EASE_SMOOTH }}
-              className="relative z-10 flex flex-col items-center"
+              transition={{ duration: 0.24, ease: EASE_SMOOTH }}
+              className="flex flex-col items-center"
             >
-              <ApnaSchoolLogo size="lg" variant="open" layout="vertical" />
+              <ApnaSchoolLogo size="md" variant="open" layout="vertical" />
             </motion.div>
           </div>
 
@@ -152,15 +117,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.08, ease: EASE_SMOOTH }}
-            className="text-center mb-8"
+            className="text-center mb-6"
           >
-            <h1 className="text-[27px] sm:text-[28px] font-bold text-[#0F2A44] tracking-[-0.02em] leading-tight">
-              Welcome back.
+            <h1 className="text-2xl sm:text-[28px] font-semibold text-[#0F2A44] tracking-[-0.02em] leading-tight">
+              Sign in to your campus
             </h1>
+            <p className="mt-2 text-sm text-[#64748B]">
+              Use the account ID issued by your school administrator.
+            </p>
           </motion.div>
 
           {/* ID + Password Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5" aria-busy={submitting}>
             {/* User ID Field (Slide from Left + Notched Top Label) */}
             <motion.div
               initial={{ opacity: 0, x: -22 }}
@@ -185,7 +153,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 }}
                 placeholder="STD-001"
                 autoComplete="username"
-                className="w-full h-[54px] rounded-2xl border-[1.5px] border-[#8FB2E9] bg-[#F4F7FC] px-4 pt-1 text-[16px] font-medium text-[#0F2A44] placeholder:text-[#475569]/75 focus:bg-white focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/12 transition-all duration-150"
+                className="w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3.5 text-base font-medium text-[#0F2A44] placeholder:text-[#64748B] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-colors"
               />
             </motion.div>
 
@@ -213,7 +181,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                   }}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full h-[54px] rounded-2xl border-[1.5px] border-[#8FB2E9] bg-[#F4F7FC] pl-4 pr-12 pt-1 text-[16px] text-[#0F2A44] placeholder:text-[#334155] placeholder:tracking-[0.2em] focus:bg-white focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/12 transition-all duration-150"
+                  className="w-full min-h-12 rounded-lg border border-slate-300 bg-white pl-3.5 pr-12 text-base text-[#0F2A44] placeholder:text-[#64748B] placeholder:tracking-[0.2em] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-colors"
                 />
                 <button
                   type="button"
@@ -259,23 +227,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 disabled={submitting || loginSuccess}
                 whileTap={submitting || loginSuccess ? undefined : { scale: 0.97 }}
                 transition={{ duration: 0.12, ease: EASE_SMOOTH }}
-                className={`relative w-full h-[54px] rounded-2xl font-semibold text-[17px] text-white flex items-center justify-center gap-2 overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed cursor-pointer ${
+                className={`relative w-full min-h-12 rounded-lg font-semibold text-sm text-white flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed cursor-pointer ${
                   loginSuccess
-                    ? 'bg-[#16A34A] shadow-[0_10px_24px_-6px_rgba(22,163,74,0.45)]'
-                    : 'bg-gradient-to-b from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] shadow-[0_10px_24px_-6px_rgba(37,99,235,0.5)]'
+                    ? 'bg-[#15803D]'
+                    : 'bg-[#2563EB] hover:bg-[#1D4ED8]'
                 }`}
               >
-                {pressPulseKey > 0 && !loginSuccess && (
-                  <motion.span
-                    key={pressPulseKey}
-                    aria-hidden="true"
-                    initial={{ scale: 0.2, opacity: 0.45 }}
-                    animate={{ scale: 2.6, opacity: 0 }}
-                    transition={{ duration: 0.48, ease: 'easeOut' }}
-                    className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/30"
-                  />
-                )}
-
                 {loginSuccess ? (
                   <motion.span
                     initial={{ scale: 0.7, opacity: 0 }}
@@ -354,7 +311,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowContactModal(false)}
-            className="fixed inset-0 z-50 bg-[#0F2A44]/30 backdrop-blur-[2px] flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 overflow-y-auto bg-[#0F2A44]/30 backdrop-blur-[2px] flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ opacity: 0, y: 12, scale: 0.97 }}
@@ -362,7 +319,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               exit={{ opacity: 0, y: 8, scale: 0.97 }}
               transition={{ duration: 0.2, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm bg-white rounded-2xl border border-[#0F2A44]/[0.08] p-6 shadow-[0_16px_40px_rgba(15,42,68,0.14)]"
+              className="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-xl border border-[#0F2A44]/[0.08] p-5 sm:p-6 shadow-[0_8px_24px_rgba(15,42,68,0.08)]"
             >
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2.5">

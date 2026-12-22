@@ -71,9 +71,9 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
   });
 
   return (
-    <div className="min-h-screen bg-[#F6F8FB] lg:py-6 lg:px-6 flex items-start justify-center gap-6">
+    <div className="min-h-screen min-w-0 bg-[#F6F8FB] lg:py-6 lg:px-6 flex items-start justify-center gap-6">
       {/* Clean Responsive Mobile App Surface */}
-      <div className="w-full lg:max-w-2xl min-h-screen lg:min-h-[calc(100vh-3rem)] bg-[#F6F8FB] lg:bg-white lg:rounded-xl lg:border lg:border-[#0F2A44]/[0.08] lg:shadow-[0_1px_2px_rgba(15,42,68,0.04)] flex flex-col relative">
+      <div className="w-full min-w-0 lg:max-w-3xl xl:max-w-2xl min-h-screen lg:min-h-[calc(100vh-3rem)] bg-[#F6F8FB] xl:bg-white xl:rounded-xl xl:border xl:border-[#0F2A44]/[0.08] xl:shadow-[0_1px_2px_rgba(15,42,68,0.04)] flex flex-col relative">
         {/* Compact Sticky Top Bar (56px) */}
         <header className="h-14 shrink-0 bg-white border-b border-[#0F2A44]/[0.08] px-2 sm:px-4 flex items-center justify-between sticky top-0 z-30">
           <div className="w-11 flex items-center justify-start">
@@ -109,8 +109,8 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         </header>
 
         {/* Scrollable Content Feed */}
-        <main className="flex-1 bg-[#F6F8FB] p-4 sm:p-5 pb-20 lg:pb-6 flex flex-col justify-between">
-          <PageTransition pageKey={activePage} direction={direction}>
+        <main className="flex-1 min-w-0 bg-[#F6F8FB] p-4 sm:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6 flex flex-col justify-start">
+          <PageTransition pageKey={activePage} direction={direction} className="w-full min-w-0">
             {children}
           </PageTransition>
 
@@ -305,7 +305,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         {/* Bottom Tab Bar (56px sticky footer, <= 15% budget) */}
         <nav
           aria-label="Bottom Navigation"
-          className="h-14 shrink-0 bg-white/95 backdrop-blur-xs border-t border-[#0F2A44]/[0.08] grid grid-cols-5 items-center px-1 fixed bottom-0 left-0 right-0 lg:sticky lg:bottom-0 z-30"
+          className="h-[calc(3.5rem+env(safe-area-inset-bottom))] shrink-0 bg-white/95 backdrop-blur-xs border-t border-[#0F2A44]/[0.08] grid grid-cols-5 items-center px-1 pb-[env(safe-area-inset-bottom)] fixed bottom-0 left-0 right-0 lg:sticky lg:bottom-0 z-30"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -374,7 +374,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
       </div>
 
       {/* Desktop Companion Sidebar Navigation */}
-      <aside className="hidden lg:flex flex-col w-72 bg-white rounded-xl border border-[#0F2A44]/[0.08] p-5 shadow-[0_1px_2px_rgba(15,42,68,0.04)] sticky top-6">
+      <aside className="hidden xl:flex flex-col w-72 shrink-0 bg-white rounded-xl border border-[#0F2A44]/[0.08] p-5 shadow-[0_1px_2px_rgba(15,42,68,0.04)] sticky top-6">
         <div className="flex items-center justify-between pb-4 border-b border-[#0F2A44]/[0.08]">
           <ApnaSchoolLogo size="xs" variant="circle" layout="horizontal" />
           <span className="text-xs font-medium text-[#2563EB]">{appName}</span>
