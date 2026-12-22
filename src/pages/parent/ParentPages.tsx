@@ -13,19 +13,16 @@ import {
   Bell,
   Users,
   HelpCircle,
-  Lock,
-  ArrowRight,
   LogOut,
   School,
   BookOpen,
-  Paperclip,
-  ExternalLink,
   Camera,
   AlertCircle,
 } from 'lucide-react';
 import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import { todayIsoDate } from '../../lib/validation';
 import { useSchool } from '../../context/SchoolContext';
+import { HomeworkAttachmentButton } from '../../components/HomeworkAttachmentButton';
 import {
   AnimatedCounter,
   PressButton,
@@ -114,7 +111,6 @@ export const ParentPages: React.FC<ParentPagesProps> = ({
     fees,
     notices,
     messages,
-    payFeeChallan,
     sendMessage,
     updateUserAvatar,
   } = useSchool();
@@ -665,16 +661,11 @@ export const ParentPages: React.FC<ParentPagesProps> = ({
                         Due {hw.dueDate}
                       </span>
                       {hw.attachmentUrl && (
-                        <a
-                          href={hw.attachmentUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
-                        >
-                          <Paperclip className="w-3.5 h-3.5" strokeWidth={ICON_STROKE_WIDTH} />
-                          <span>Attachment</span>
-                          <ExternalLink className="w-3 h-3" strokeWidth={ICON_STROKE_WIDTH} />
-                        </a>
+                        <HomeworkAttachmentButton
+                          homeworkId={hw.id}
+                          attachmentUrl={hw.attachmentUrl}
+                          label="Attachment"
+                        />
                       )}
                     </div>
                   </div>
@@ -743,24 +734,6 @@ export const ParentPages: React.FC<ParentPagesProps> = ({
 
   // 4. FEES PAYMENT
   if (activePage === 'pt-fees') {
-    const handlePayNow = async (feeId: string, invoiceNo: string, amount: number) => {
-      if (busy) return;
-      setActionError('');
-      setBusy(true);
-      try {
-        await payFeeChallan(feeId, 'Online');
-        setPopup({
-          open: true,
-          title: 'Fee Paid',
-          message: `Challan ${invoiceNo} (PKR ${amount.toLocaleString()}) has been settled.`,
-        });
-      } catch (err) {
-        setActionError(formatFirestoreErrorMessage(err));
-      } finally {
-        setBusy(false);
-      }
-    };
-
     return (
       <div className="space-y-3">
         {childSwitcher}
@@ -809,20 +782,8 @@ export const ParentPages: React.FC<ParentPagesProps> = ({
                 </div>
 
                 {fee.status !== 'Paid' ? (
-                  <div className="mt-4 space-y-2">
-                    <PressButton
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handlePayNow(fee.id, fee.invoiceNo, fee.amount)}
-                      className={`w-full ${BUTTON_VARIANTS.primary}`}
-                    >
-                      <span>{busy ? 'Processing Payment' : 'Pay Now'}</span>
-                      <ArrowRight className="w-4 h-4" strokeWidth={ICON_STROKE_WIDTH} />
-                    </PressButton>
-                    <div className="flex items-center justify-center gap-1.5 text-xs font-normal text-[#64748B]">
-                      <Lock className="w-3.5 h-3.5 text-[#16A34A]" strokeWidth={ICON_STROKE_WIDTH} />
-                      <span>Card / Bank / Wallet · Secure Payment</span>
-                    </div>
+                  <div className={`${SURFACES.subCard} mt-4 p-3 text-center text-xs text-[#475569]`}>
+                    Online payment is not available yet. Contact the school to arrange payment and confirm your challan.
                   </div>
                 ) : (
                   <div className={`mt-3 ${SURFACES.subCard} py-2 text-center text-xs font-medium text-[#15803D] tabular-nums`}>

@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:security-rules": "firebase emulators:exec --project demo-apnaschool-audit --only firestore,storage \"node tests/firestore-storage-rules.emulator.cjs\"",
+    "test:homework-file-proxy": "firebase emulators:exec --project demo-apnaschool-audit --only auth,functions,firestore,storage \"node tests/homework-file-proxy.emulator.cjs\""
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -25,6 +27,7 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^22.14.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",

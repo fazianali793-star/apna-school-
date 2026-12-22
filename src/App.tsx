@@ -59,6 +59,7 @@ import { SuperAdminPages } from './pages/superadmin/SuperAdminPages';
 import { ApkDownloadPage } from './pages/common/ApkDownloadPage';
 import { PrincipalPages } from './pages/principal/PrincipalPages';
 import { TeacherPages } from './pages/teacher/TeacherPages';
+import { PrincipalQuestionPapers, TeacherQuestionPapers } from './pages/shared/QuestionPaperPages';
 import { StudentPages } from './pages/student/StudentPages';
 import { ParentPages } from './pages/parent/ParentPages';
 import {
@@ -669,6 +670,7 @@ const ApnaSchoolRouter: React.FC = () => {
       { id: 'pr-staff-attendance', label: 'Staff Attendance', icon: CalendarCheck, section: 'People & Admissions' },
       { id: 'pr-payroll', label: 'Payroll', icon: Wallet, section: 'Academics & Finance' },
       { id: 'pr-homework', label: 'School Homework', icon: ClipboardList, section: 'Academics & Finance' },
+      { id: 'pr-question-papers', label: 'Question Papers', icon: ClipboardList, section: 'Academics & Finance' },
       { id: 'pr-students', label: 'Students', icon: GraduationCap, section: 'People & Admissions' },
       { id: 'pr-parents', label: 'Parents', icon: UserCheck, section: 'People & Admissions' },
       { id: 'pr-classes', label: 'Classes & Timetable', icon: BookOpen, section: 'Academics & Finance' },
@@ -772,6 +774,7 @@ const ApnaSchoolRouter: React.FC = () => {
     ];
     const allPages: MobileTabItem[] = [
       ...tabs.slice(0, 4),
+      { id: 'tc-question-papers', label: 'Question Papers', icon: ClipboardList, section: 'Classroom' },
       { id: 'tc-timetable', label: 'Timetable', icon: Calendar, section: 'Schedule & Comms' },
       { id: 'tc-payroll', label: 'My Payroll', icon: Wallet, section: 'Account' },
       { id: 'tc-messages', label: 'Messages & Notices', icon: MessageSquare, section: 'Schedule & Comms' },

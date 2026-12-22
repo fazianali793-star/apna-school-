@@ -6,14 +6,14 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Paperclip,
-  ExternalLink,
   Camera,
   AlertCircle,
 } from 'lucide-react';
 import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import { todayIsoDate } from '../../lib/validation';
 import { useSchool } from '../../context/SchoolContext';
+import { HomeworkAttachmentButton } from '../../components/HomeworkAttachmentButton';
+import { HomeworkSubmissionUpload } from '../../components/HomeworkSubmissionUpload';
 import {
   AnimatedCounter,
   PressButton,
@@ -95,7 +95,10 @@ export const StudentPages: React.FC<StudentPagesProps> = ({
     marks,
     fees,
     notices,
+    homeworkSubmissionUrls,
+    homeworkSubmissionFeedbacks,
     toggleHomeworkComplete,
+    uploadHomeworkSubmission,
     updateUserAvatar,
   } = useSchool();
 
@@ -520,17 +523,19 @@ export const StudentPages: React.FC<StudentPagesProps> = ({
                 <h3 className="text-sm font-semibold text-[#0F2A44] mt-1">{hw.title}</h3>
                 <p className="text-xs text-[#475569] mt-1 leading-relaxed">{hw.description}</p>
                 {hw.attachmentUrl && (
-                  <a
-                    href={hw.attachmentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB] hover:underline"
-                  >
-                    <Paperclip className="w-3.5 h-3.5" strokeWidth={ICON_STROKE_WIDTH} />
-                    <span>Download Attachment</span>
-                    <ExternalLink className="w-3 h-3" strokeWidth={ICON_STROKE_WIDTH} />
-                  </a>
+                  <HomeworkAttachmentButton
+                    homeworkId={hw.id}
+                    attachmentUrl={hw.attachmentUrl}
+                    label="Download Attachment"
+                    className="mt-2"
+                  />
                 )}
+                <HomeworkSubmissionUpload
+                  homeworkId={hw.id}
+                  submissionUrl={homeworkSubmissionUrls[hw.id]}
+                  feedback={homeworkSubmissionFeedbacks[hw.id]}
+                  onUpload={(file) => uploadHomeworkSubmission(hw.id, file)}
+                />
                 <div className="mt-3 pt-3 border-t border-[#0F2A44]/[0.08] flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs text-[#64748B]">By {hw.assignedBy}</span>
                   <PressButton

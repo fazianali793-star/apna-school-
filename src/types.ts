@@ -33,6 +33,7 @@ export type PrincipalPage =
   | 'pr-staff-attendance'
   | 'pr-payroll'
   | 'pr-homework'
+  | 'pr-question-papers'
   | 'pr-students'
   | 'pr-parents'
   | 'pr-classes'
@@ -44,6 +45,7 @@ export type TeacherPage =
   | 'tc-home'
   | 'tc-attendance'
   | 'tc-homework'
+  | 'tc-question-papers'
   | 'tc-marks'
   | 'tc-timetable'
   | 'tc-messages'
@@ -237,6 +239,18 @@ export interface HomeworkItem {
   assignedByUid?: string;
   assignedDate: string;
   completedByStudentIds: string[];
+}
+
+export interface HomeworkSubmission {
+  studentUid: string;
+  studentId: string;
+  schoolId: string;
+  completed: boolean;
+  submittedAt?: unknown;
+  attachmentUrl?: string;
+  feedback?: string;
+  reviewedByUid?: string;
+  reviewedAt?: unknown;
 }
 
 export interface ExamItem {

@@ -90,6 +90,25 @@ service cloud.firestore {
       return isPrincipalOf(schoolId) || isTeacherOf(schoolId);
     }
 
+    function isHomeworkEducatorProfile(profile, schoolId) {
+      return profile.status == 'Active' &&
+        (!('active' in profile) || profile.active == true) &&
+        (
+          profile.role == 'SUPER_ADMIN' ||
+          (
+            profile.role in ['PRINCIPAL', 'TEACHER'] &&
+            profile.schoolId == schoolId
+          )
+        );
+    }
+
+    function isHomeworkEducatorOf(schoolId) {
+      return isBootstrappedSuperAdmin() || (
+        isSignedIn() && userDocExists() &&
+        isHomeworkEducatorProfile(userDoc(), schoolId)
+      );
+    }
+
     function isMemberOf(schoolId) {
       return isActiveUser() && isValidId(schoolId) && userDocExists() &&
         userDoc().schoolId == schoolId;
@@ -479,13 +498,82 @@ service cloud.firestore {
 
     function isValidSubmission(data) {
       return data.keys().hasAll(['studentUid', 'studentId', 'schoolId', 'completed', 'submittedAt']) &&
-        data.keys().hasOnly(['studentUid', 'studentId', 'schoolId', 'completed', 'submittedAt']) &&
+        data.keys().hasOnly([
+          'studentUid', 'studentId', 'schoolId', 'completed', 'submittedAt',
+          'attachmentUrl', 'feedback', 'reviewedByUid', 'reviewedAt'
+        ]) &&
         isValidId(data.studentUid) &&
-        data.studentUid == request.auth.uid &&
         isStr(data.studentId, 3, 32) &&
         isValidId(data.schoolId) &&
         data.completed is bool &&
-        data.submittedAt is timestamp;
+        data.submittedAt is timestamp &&
+        isOptStr(data, 'attachmentUrl', 400) &&
+        isOptStr(data, 'feedback', 1000) &&
+        isOptStr(data, 'reviewedByUid', 128) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp);
+    }
+
+    function isValidSubmissionAttachment(data, homeworkId, studentUid) {
+      return !('attachmentUrl' in data) || (
+        data.attachmentUrl is string &&
+        data.attachmentUrl.matches(
+          '^/api/homework-submissions/' + homeworkId + '/' + studentUid + '/[A-Za-z0-9._-]{1,180}$'
+        )
+      );
+    }
+
+    function isStudentAssignedToHomework(homeworkId) {
+      let homeworkPath = /databases/$(database)/documents/homework/$(homeworkId);
+      return userDocExists() &&
+        exists(homeworkPath) &&
+        userDoc().role == 'STUDENT' &&
+        userDoc().schoolId is string &&
+        userDoc().keys().hasAll(['className']) &&
+        userDoc().className is string &&
+        userDoc().className.size() > 0 &&
+        get(homeworkPath).data.schoolId == userDoc().schoolId &&
+        get(homeworkPath).data.keys().hasAll(['className']) &&
+        get(homeworkPath).data.className is string &&
+        get(homeworkPath).data.className.size() > 0 &&
+        get(homeworkPath).data.className == userDoc().className;
+    }
+
+    function isValidQuestionPaper(data) {
+      return data.keys().hasAll([
+          'id', 'schoolId', 'principalUid', 'teacherUid', 'teacherName', 'className',
+          'subject', 'topics', 'difficulty', 'questionCount', 'totalMarks',
+          'durationMinutes', 'questions', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'schoolId', 'principalUid', 'teacherUid', 'teacherName', 'className',
+          'subject', 'topics', 'difficulty', 'questionCount', 'totalMarks',
+          'durationMinutes', 'questions', 'status', 'feedback', 'submittedAt',
+          'reviewedByUid', 'reviewedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.principalUid) &&
+        isValidId(data.teacherUid) &&
+        isStr(data.teacherName, 2, 100) &&
+        isStr(data.className, 2, 64) &&
+        isStr(data.subject, 2, 80) &&
+        isStr(data.topics, 2, 500) &&
+        data.difficulty in ['Easy', 'Moderate', 'Challenging'] &&
+        data.questionCount is number &&
+        data.questionCount >= 1 && data.questionCount <= 30 &&
+        data.totalMarks is number &&
+        data.totalMarks >= data.questionCount && data.totalMarks <= 300 &&
+        data.durationMinutes is number &&
+        data.durationMinutes >= 15 && data.durationMinutes <= 300 &&
+        isBoundedMapList(data, 'questions', 30) &&
+        data.questions.size() == data.questionCount &&
+        data.status in ['Draft', 'Submitted', 'RevisionRequested', 'PrintReady'] &&
+        isOptStr(data, 'feedback', 2000) &&
+        (!('submittedAt' in data) || data.submittedAt is timestamp) &&
+        isOptStr(data, 'reviewedByUid', 128) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
     }
 
     function isValidExam(data) {
@@ -569,6 +657,52 @@ service cloud.firestore {
         data.status == 'Completed' &&
         data.paidAt is timestamp &&
         data.createdAt is timestamp;
+    }
+
+    function isFeeManagerProfile(profile, schoolId, principalUid) {
+      return profile.status == 'Active' &&
+        (!('active' in profile) || profile.active == true) &&
+        (
+          profile.role == 'SUPER_ADMIN' ||
+          (
+            profile.role == 'PRINCIPAL' &&
+            profile.schoolId == schoolId &&
+            principalUid == request.auth.uid
+          )
+        );
+    }
+
+    function isFeeManager(schoolId, principalUid) {
+      return isBootstrappedSuperAdmin() || (
+        isSignedIn() && userDocExists() &&
+        isFeeManagerProfile(userDoc(), schoolId, principalUid)
+      );
+    }
+
+    function paymentMatchesPaidFee(feePath) {
+      let fee = getAfter(feePath).data;
+      return
+        fee.status == 'Paid' &&
+        incoming().schoolId == fee.schoolId &&
+        incoming().principalUid == fee.principalUid &&
+        incoming().feeId == fee.id &&
+        incoming().studentId == fee.studentId &&
+        incoming().amount == fee.amount &&
+        incoming().invoiceNo == fee.invoiceNo &&
+        isFeeManager(fee.schoolId, fee.principalUid);
+    }
+
+    function isValidPrincipalPayment(paymentId) {
+      let feePath = /databases/$(database)/documents/fees/$(incoming().feeId);
+      return isValidId(incoming().feeId) &&
+        isFeeManager(incoming().schoolId, incoming().principalUid) &&
+        existsAfter(feePath) &&
+        incoming().method in ['Cash', 'Bank'] &&
+        isValidPayment(incoming()) &&
+        incoming().id == paymentId &&
+        incoming().paidAt == request.time &&
+        incoming().createdAt == request.time &&
+        paymentMatchesPaidFee(feePath);
     }
 
     function isValidAnnouncement(data) {
@@ -1240,17 +1374,63 @@ service cloud.firestore {
         allow get: if isValidId(homeworkId) && isValidId(studentUid) && isActiveUser() && (
           isOwner(studentUid) ||
           isSuperAdmin() ||
-          isEducatorOf(get(/databases/$(database)/documents/homework/$(homeworkId)).data.schoolId)
+          isHomeworkEducatorOf(get(/databases/$(database)/documents/homework/$(homeworkId)).data.schoolId)
         );
-        allow list: if isSignedIn() && (
-          isSuperAdmin() || resource.data.studentUid == request.auth.uid
+        allow list: if isActiveUser() && (
+          isSuperAdmin() ||
+          (
+            userDocExists() &&
+            userDoc().role == 'STUDENT' &&
+            resource.data.studentUid == request.auth.uid
+          ) ||
+          (
+            resource.data.schoolId == get(/databases/$(database)/documents/homework/$(homeworkId)).data.schoolId &&
+            isHomeworkEducatorOf(resource.data.schoolId)
+          )
         );
-        allow create, update: if isValidId(homeworkId) && isValidId(studentUid) && isActiveUser() &&
+        allow create: if isValidId(homeworkId) && isValidId(studentUid) && isActiveUser() &&
           isOwner(studentUid) &&
+          userDocExists() &&
+          userDoc().role == 'STUDENT' &&
           isValidSubmission(incoming()) &&
+          isValidSubmissionAttachment(incoming(), homeworkId, studentUid) &&
+          !('feedback' in incoming()) &&
+          !('reviewedByUid' in incoming()) &&
+          !('reviewedAt' in incoming()) &&
+          incoming().studentUid == request.auth.uid &&
+          incoming().studentUid == studentUid &&
+          incoming().studentId == userDoc().id &&
+          incoming().schoolId == userDoc().schoolId &&
           incoming().submittedAt == request.time &&
           exists(/databases/$(database)/documents/homework/$(homeworkId)) &&
-          isMemberOf(get(/databases/$(database)/documents/homework/$(homeworkId)).data.schoolId);
+          get(/databases/$(database)/documents/homework/$(homeworkId)).data.schoolId == incoming().schoolId &&
+          isStudentAssignedToHomework(homeworkId);
+        allow update: if isValidId(homeworkId) && isValidId(studentUid) &&
+          isValidSubmission(incoming()) &&
+          isValidSubmissionAttachment(incoming(), homeworkId, studentUid) &&
+          incoming().studentUid == studentUid &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().studentId == existing().studentId &&
+          incoming().schoolId == existing().schoolId && (
+            (
+              isActiveUser() &&
+              isOwner(studentUid) &&
+              isStudentAssignedToHomework(homeworkId) &&
+              incoming().submittedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'submittedAt'])
+            ) ||
+            (
+              incoming().submittedAt == existing().submittedAt &&
+              exists(/databases/$(database)/documents/homework/$(homeworkId)) &&
+              isHomeworkEducatorOf(get(/databases/$(database)/documents/homework/$(homeworkId)).data.schoolId) &&
+              incoming().schoolId == get(/databases/$(database)/documents/homework/$(homeworkId)).data.schoolId &&
+              incoming().reviewedByUid == request.auth.uid &&
+              incoming().reviewedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'feedback', 'reviewedByUid', 'reviewedAt'
+              ])
+            )
+          );
         allow delete: if isValidId(homeworkId) && isValidId(studentUid) && (isOwner(studentUid) || isSuperAdmin());
       }
     }
@@ -1317,6 +1497,67 @@ service cloud.firestore {
       allow delete: if isValidId(resultId) && (isSuperAdmin() || isPrincipalOf(existing().schoolId));
     }
 
+    match /questionPapers/{paperId} {
+      allow get: if isValidId(paperId) && isActiveUser() && (
+        isSuperAdmin() ||
+        isPrincipalOf(existing().schoolId) ||
+        (
+          userDocExists() &&
+          userDoc().role == 'TEACHER' &&
+          userDoc().schoolId == existing().schoolId &&
+          existing().teacherUid == request.auth.uid
+        )
+      );
+      allow list: if isActiveUser() && (
+        isSuperAdmin() ||
+        isPrincipalOf(resource.data.schoolId) ||
+        (
+          userDocExists() &&
+          userDoc().role == 'TEACHER' &&
+          userDoc().schoolId == resource.data.schoolId &&
+          resource.data.teacherUid == request.auth.uid
+        )
+      );
+      allow create: if false;
+      allow update: if isValidId(paperId) &&
+        incoming().id == existing().id &&
+        incoming().schoolId == existing().schoolId &&
+        incoming().principalUid == existing().principalUid &&
+        incoming().teacherUid == existing().teacherUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isActiveUser() &&
+            userDocExists() &&
+            userDoc().role == 'TEACHER' &&
+            userDoc().schoolId == existing().schoolId &&
+            existing().teacherUid == request.auth.uid &&
+            existing().status in ['Draft', 'RevisionRequested'] &&
+            incoming().status == 'Submitted' &&
+            incoming().questions is list &&
+            incoming().questions.size() <= 30 &&
+            incoming().questions.size() == existing().questionCount &&
+            (incoming().questions.size() == 0 || incoming().questions[0] is map) &&
+            incoming().submittedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'questions', 'status', 'submittedAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            (isSuperAdmin() || isPrincipalOf(existing().schoolId)) &&
+            existing().status == 'Submitted' &&
+            incoming().status in ['RevisionRequested', 'PrintReady'] &&
+            isOptStr(incoming(), 'feedback', 2000) &&
+            incoming().reviewedByUid == request.auth.uid &&
+            incoming().reviewedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'feedback', 'reviewedByUid', 'reviewedAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
     match /fees/{feeId} {
       allow get: if isValidId(feeId) && isActiveUser() && (
         isSuperAdmin() ||
@@ -1337,8 +1578,9 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
         schoolExists(incoming().schoolId) &&
-        (isSuperAdmin() || isPrincipalOf(incoming().schoolId));
-      allow update: if isValidId(feeId) && isActiveUser() &&
+        isFeeManager(incoming().schoolId, incoming().principalUid);
+      allow update: if isValidId(feeId) &&
+        isFeeManager(existing().schoolId, existing().principalUid) &&
         isValidFeeChallan(incoming()) &&
         incoming().id == existing().id &&
         incoming().schoolId == existing().schoolId &&
@@ -1347,22 +1589,8 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           isSuperAdmin() ||
-          (
-            existing().status != 'Paid' && (
-              (
-                isPrincipalOf(existing().schoolId) &&
-                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAt', 'dueDate', 'studentUid', 'parentUids', 'updatedAt'])
-              ) ||
-              (
-                (
-                  existing().studentUid == request.auth.uid ||
-                  (existing().parentUids is list && request.auth.uid in existing().parentUids)
-                ) &&
-                incoming().status == 'Paid' &&
-                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAt', 'updatedAt'])
-              )
-            )
-          )
+          existing().status != 'Paid' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAt', 'dueDate', 'studentUid', 'parentUids', 'updatedAt'])
         );
       allow delete: if isValidId(feeId) && (isSuperAdmin() || isPrincipalOf(existing().schoolId));
     }
@@ -1382,14 +1610,7 @@ service cloud.firestore {
         resource.data.studentUid == request.auth.uid ||
         (resource.data.parentUids is list && request.auth.uid in resource.data.parentUids)
       );
-      allow create: if isValidId(paymentId) && isActiveUser() &&
-        isValidPayment(incoming()) &&
-        incoming().id == paymentId &&
-        incoming().paidAt == request.time &&
-        incoming().createdAt == request.time &&
-        schoolExists(incoming().schoolId) &&
-        existsAfter(/databases/$(database)/documents/fees/$(incoming().feeId)) &&
-        getAfter(/databases/$(database)/documents/fees/$(incoming().feeId)).data.status == 'Paid';
+      allow create: if isValidId(paymentId) && isValidPrincipalPayment(paymentId);
       allow update, delete: if isValidId(paymentId) && isSuperAdmin();
     }
 

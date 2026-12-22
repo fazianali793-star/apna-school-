@@ -47,6 +47,10 @@ import {
   uploadFileToStorage,
 } from '../lib/firebase';
 import {
+  uploadHomeworkAttachment,
+  uploadHomeworkSubmission as uploadHomeworkSubmissionFile,
+} from '../lib/homeworkFiles';
+import {
   markSessionBiometricUnlocked,
   updateBiometricEncryptedPassword,
 } from '../lib/biometric';
@@ -60,6 +64,7 @@ import {
   ExamMark,
   FeeChallan,
   HomeworkItem,
+  HomeworkSubmission,
   NoticeItem,
   PasswordResetRequest,
   PaymentRecord,
@@ -202,6 +207,8 @@ interface SchoolContextValue {
   teacherAttendance: TeacherAttendanceEntry[];
   salaries: TeacherSalary[];
   homework: HomeworkItem[];
+  homeworkSubmissionUrls: Record<string, string>;
+  homeworkSubmissionFeedbacks: Record<string, string>;
   exams: ExamItem[];
   marks: ExamMark[];
   fees: FeeChallan[];
@@ -269,6 +276,7 @@ interface SchoolContextValue {
     attachmentFile?: File | null
   ) => Promise<void>;
   toggleHomeworkComplete: (homeworkId: string, studentId: string) => Promise<void>;
+  uploadHomeworkSubmission: (homeworkId: string, file: File) => Promise<void>;
   addExam: (input: {
     name: string;
     className: string;
@@ -354,6 +362,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [salaries, setSalaries] = useState<TeacherSalary[]>([]);
   const [homework, setHomework] = useState<HomeworkItem[]>([]);
   const [submittedHomeworkIds, setSubmittedHomeworkIds] = useState<Record<string, string[]>>({});
+  const [homeworkSubmissionUrls, setHomeworkSubmissionUrls] = useState<Record<string, string>>({});
+  const [homeworkSubmissionFeedbacks, setHomeworkSubmissionFeedbacks] = useState<Record<string, string>>({});
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [marks, setMarks] = useState<ExamMark[]>([]);
   const [fees, setFees] = useState<FeeChallan[]>([]);
@@ -477,6 +487,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setSalaries([]);
     setHomework([]);
     setSubmittedHomeworkIds({});
+    setHomeworkSubmissionUrls({});
+    setHomeworkSubmissionFeedbacks({});
     setExams([]);
     setMarks([]);
     setFees([]);
@@ -1577,27 +1589,48 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     Promise.all(
       homework.map(async (hw) => {
         const completedIds: string[] = [];
+        let submissionUrl = '';
+        let submissionFeedback = '';
         await Promise.all(
           studentTargets.map(async (st) => {
             try {
               const subSnap = await getDoc(doc(db, 'homework', hw.id, 'submissions', st.uid));
-              if (subSnap.exists() && subSnap.data().completed === true) {
-                completedIds.push(st.id);
+              if (subSnap.exists()) {
+                const submission = subSnap.data() as HomeworkSubmission;
+                if (submission.completed === true) completedIds.push(st.id);
+                if (
+                  profileDoc.role === UserRole.STUDENT &&
+                  typeof submission.attachmentUrl === 'string'
+                ) {
+                  submissionUrl = submission.attachmentUrl;
+                }
+                if (
+                  profileDoc.role === UserRole.STUDENT &&
+                  typeof submission.feedback === 'string'
+                ) {
+                  submissionFeedback = submission.feedback;
+                }
               }
             } catch {
               // ignore unreadable individual submission
             }
           })
         );
-        return { hwId: hw.id, completedIds };
+        return { hwId: hw.id, completedIds, submissionUrl, submissionFeedback };
       })
     ).then((results) => {
       if (cancelled) return;
       const map: Record<string, string[]> = {};
+      const submissionUrls: Record<string, string> = {};
+      const submissionFeedbacks: Record<string, string> = {};
       results.forEach((r) => {
         map[r.hwId] = r.completedIds;
+        if (r.submissionUrl) submissionUrls[r.hwId] = r.submissionUrl;
+        if (r.submissionFeedback) submissionFeedbacks[r.hwId] = r.submissionFeedback;
       });
       setSubmittedHomeworkIds(map);
+      setHomeworkSubmissionUrls(submissionUrls);
+      setHomeworkSubmissionFeedbacks(submissionFeedbacks);
     });
 
     return () => {
@@ -2636,12 +2669,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     let attachmentUrl = '';
     if (attachmentFile) {
-      const safeName = attachmentFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      attachmentUrl = await uploadFileToStorage(
-        `schools/${schoolId}/homework/${hwId}/${safeName}`,
-        attachmentFile,
-        5 * 1024 * 1024
-      );
+      attachmentUrl = await uploadHomeworkAttachment(hwId, attachmentFile);
     }
 
     const newHw: HomeworkItem = {
@@ -2691,11 +2719,23 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       schoolId: profileDoc.schoolId,
       completed: nextDone,
       submittedAt: serverTimestamp(),
-    });
+    }, { merge: true });
 
     setSubmittedHomeworkIds((prev) => ({
       ...prev,
       [homeworkId]: nextDone ? [studentId] : [],
+    }));
+  };
+
+  const uploadHomeworkSubmission = async (homeworkId: string, file: File) => {
+    if (!auth.currentUser || profileDoc?.role !== UserRole.STUDENT) {
+      throw new Error('Sign in as a student to submit homework.');
+    }
+    const submissionUrl = await uploadHomeworkSubmissionFile(homeworkId, file);
+    setHomeworkSubmissionUrls((previous) => ({ ...previous, [homeworkId]: submissionUrl }));
+    setSubmittedHomeworkIds((previous) => ({
+      ...previous,
+      [homeworkId]: Array.from(new Set([...(previous[homeworkId] || []), profileDoc.id])),
     }));
   };
 
@@ -2799,6 +2839,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const payFeeChallan = async (feeId: string, method: PaymentRecord['method'] = 'Online') => {
     if (!auth.currentUser || !profileDoc) return;
+    if (
+      ![UserRole.PRINCIPAL, UserRole.SUPER_ADMIN].includes(profileDoc.role) ||
+      !['Cash', 'Bank'].includes(method)
+    ) {
+      throw new Error('Only school administrators can record a verified cash or bank fee payment.');
+    }
     const target = fees.find((f) => f.id === feeId);
     if (!target || target.status === 'Paid') return;
 
@@ -3072,6 +3118,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         teacherAttendance,
         salaries,
         homework: enrichedHomework,
+        homeworkSubmissionUrls,
+        homeworkSubmissionFeedbacks,
         exams,
         marks,
         fees,
@@ -3105,6 +3153,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         markSalaryPaid,
         addHomework,
         toggleHomeworkComplete,
+        uploadHomeworkSubmission,
         addExam,
         toggleExamStatus,
         deleteExam,
